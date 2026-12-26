@@ -50,13 +50,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     assert page.inner_text('#symbol') == 'كِتَاب'
     ctx.set_offline(False)
     worker = root / 'sw.js'
-    worker.write_text(worker.read_text().replace("'v1'", "'v2'"))
+    worker.write_text(worker.read_text().replace("'v2'", "'v3'"))
     page.evaluate('navigator.serviceWorker.ready.then(r=>r.update()).then(()=>true)')
     page.wait_for_function('async () => !!(await navigator.serviceWorker.ready).waiting')
     page.close()
     page = ctx.new_page()
     page.goto(url)
-    page.wait_for_function("async () => (await caches.keys()).length===1 && (await caches.keys())[0].endsWith('v2')")
+    page.wait_for_function("async () => (await caches.keys()).length===1 && (await caches.keys())[0].endsWith('v3')")
     ctx.set_offline(True)
     page.reload()
     assert page.inner_text('#symbol') == 'ت'

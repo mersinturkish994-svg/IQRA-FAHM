@@ -1,5 +1,5 @@
 const prefix = 'iqf-' + self.registration.scope + '-'
-const cacheName = prefix + 'v1'
+const cacheName = prefix + 'v2'
 const files = [
   './', './index.html', './manifest.webmanifest', './assets/192.png', './assets/512.png',
   './src/ui/style.css', './src/ui/app.js', './src/learning/engine.js',
@@ -28,4 +28,14 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(cacheName)
     return await cache.match(request, {ignoreSearch:true}) || fetch(request)
   })())
+})
+
+self.addEventListener('message', event => {
+  if (event.data !== 'check-shell' || !event.ports[0]) return
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName)
+    const responses = await Promise.all(files.map(path => cache.match(path)))
+    return responses.every(response => response?.ok)
+  })().then(ready => event.ports[0].postMessage(ready),
+            () => event.ports[0].postMessage(false)))
 })

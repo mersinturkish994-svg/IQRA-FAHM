@@ -4,23 +4,33 @@ import {storage} from '../storage/progress.js'
 
 const el = selector => document.querySelector(selector)
 const renderers = new Map() // audio, articulation
-let store, progress = {version: 1, done: []}
+const getStore = () => storage(window.localStorage, lessons)
+let progress = {version: 1, done: []}
 let track = 'iqra'
 let completed = false
-let writable = false
+let loaded = false
 try {
-  store = storage(localStorage, lessons)
-  progress = store.load()
-  writable = true
+  progress = getStore().load()
+  loaded = true
 } catch {
   el('#warning').textContent = 'Хранилище недоступно или повреждено. Изменения только в памяти.'
 }
 
 function persist(data) {
   progress = data
-  if (!writable) return
-  try { store.save(data) }
-  catch { el('#warning').textContent = 'Не удалось сохранить результат. Скачайте копию.' }
+  try {
+    const store = getStore()
+    // Never overwrite unreadable data. Preserve previous answers after access returns.
+    if (!loaded) {
+      const previous = store.load()
+      progress = {...data, done: [...new Set([...previous.done, ...data.done])]}
+      loaded = true
+    }
+    store.save(progress)
+    el('#warning').textContent = ''
+  } catch {
+    el('#warning').textContent = 'Изменения только в памяти. Скачайте копию перед закрытием.'
+  }
 }
 
 function updateCount(lesson) {
@@ -97,10 +107,11 @@ el('input').onchange = async event => {
   try {
     if (file.size > 65536) throw new Error()
     const raw = await file.text()
+    const store = getStore()
     const data = store.parse(raw)
     if (!confirm('Заменить текущий прогресс? Решено в копии — ' + data.done.length)) return
     progress = store.restore(raw)
-    writable = true
+    loaded = true
     el('#warning').textContent = ''
     el('#result').textContent = 'Прогресс восстановлен.'
     render()
@@ -110,9 +121,45 @@ el('input').onchange = async event => {
 }
 
 render()
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js')
-    .then(() => navigator.serviceWorker.ready)
-    .then(() => { el('#offline').textContent = 'Доступно без интернета' })
-    .catch(() => { el('#offline').textContent = 'Офлайн-режим недоступен' })
+
+const offline = el('#offline')
+const unavailable = 'Офлайн-режим недоступен'
+const workers = navigator.serviceWorker
+
+let pending
+function checkOffline() {
+  pending?.close()
+  const worker = workers.controller
+  if (!worker) {
+    offline.textContent = unavailable
+    return
+  }
+  offline.textContent = 'Проверяем офлайн-режим…'
+  const {port1, port2} = new MessageChannel()
+  pending = port1
+  function finish(ready) {
+    port1.close()
+    clearTimeout(timer)
+    if (pending === port1 && worker === workers.controller)
+      offline.textContent = ready ? 'Доступно без интернета' : unavailable
+  }
+  const timer = setTimeout(() => finish(false), 5000)
+  port1.onmessage = ({data}) => finish(data === true)
+  try { worker.postMessage('check-shell', [port2]) }
+  catch { finish(false) }
+}
+
+offline.textContent = unavailable
+if (workers) {
+  offline.textContent = 'Проверяем офлайн-режим…'
+  workers.addEventListener('controllerchange', checkOffline)
+  window.addEventListener('focus', checkOffline)
+  window.addEventListener('offline', checkOffline)
+  workers.register('./sw.js').then(registration => {
+    const installing = registration.installing
+    if (workers.controller || !installing) return checkOffline()
+    installing.addEventListener('statechange', () => {
+      if (installing.state === 'redundant') checkOffline()
+    })
+  }).catch(() => { offline.textContent = unavailable })
 }
