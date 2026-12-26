@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06493e">
+<title>IQRA &amp; FAHM</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/192.png">
+<link rel="stylesheet" href="./src/ui/style.css">
+<script type="module" src="./src/ui/app.js"></script>
+<header><img src="./assets/192.png" alt="" width="50" height="50">IQRA &amp; FAHM</header>
+<main>
+<nav aria-label="Направление">
+<button id="iqra">IQRA <span>Чтение</span></button>
+<button id="fahm">FAHM <span>Понимание</span></button>
+</nav>
+<article>
+<div class="hero">
+<div id="count"></div>
+<h1 tabindex="-1"></h1>
+<progress aria-label="Решено"></progress>
+<div id="symbol" lang="ar" dir="rtl"></div>
+<div id="media"></div>
+</div>
+<section>
+<h2></h2>
+<div id="options"></div>
+<div role="status" id="feedback"></div>
+<button hidden id="next">Дальше →</button>
+</section>
+</article>
+<p>Демо • Материалы не прошли экспертную проверку.</p>
+<details>
+<summary>Мой прогресс</summary>
+<p>Результаты хранятся в этом браузере. Перед очисткой данных сохраните копию.</p>
+<button id="save">Скачать JSON</button>
+<button id="open">Восстановить</button>
+<input hidden type="file" accept=".json,application/json">
+<div role="status" id="result"></div>
+</details>
+<p role="alert" id="warning"></p>
+<small id="offline"></small>
+</main>
+</html>

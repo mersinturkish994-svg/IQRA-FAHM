@@ -1,0 +1,14 @@
+{
+  "name":"IQRA & FAHM — арабский с нуля",
+  "short_name":"IQRA & FAHM",
+  "lang":"ru",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "theme_color":"#06493e",
+  "background_color":"#faf8f0",
+  "icons":[
+    {"src":"assets/192.png","sizes":"192x192","type":"image/png"},
+    {"src":"assets/512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
